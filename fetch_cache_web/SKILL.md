@@ -25,6 +25,7 @@ uv run scripts/fetch_cache_web.py get <name>
 - Entries are fresh for 30 days by default; tune with `--expiry-days`, or force a fresh fetch with `--refetch`.
 - `--skip-markdownify` keeps the fetched content raw instead of converting HTML to Markdown. Content already in Markdown is never converted.
 - `--cache-dir DIR` keeps a per-project or per-skill cache; default is `.cache` next to the script. Pass the same value to every `get` and `show` that should share a cache.
+- Requests imitate current Chrome, TLS handshake and headers together. `--impersonate firefox|safari|edge|chrome131` switches builds for a host that prefers another. Sites behind a JavaScript challenge return 403 under every build; fetch those another way.
 
 `uv run scripts/fetch_cache_web.py get --help` and `... show --help` are the authoritative flag reference.
 

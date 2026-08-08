@@ -1,13 +1,13 @@
 #!/usr/bin/env -S uv run -s
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["markdownify>=1.2.3"]
+# dependencies = ["markdownify>=1.2.3", "curl_cffi>=0.16"]
 # ///
 """
 Fetch a URL, convert HTML to Markdown, cache the result, and fetch from cache until expiry.
 
 Usage:
-  fetch_cache_web.py get <url-or-name> [--name NAME] [--cache-dir DIR] [--expiry-days N] [--refetch] [--skip-markdownify]
+  fetch_cache_web.py get <url-or-name> [--name NAME] [--cache-dir DIR] [--expiry-days N] [--refetch] [--skip-markdownify] [--impersonate TARGET]
   fetch_cache_web.py show [<url-or-name>] [--name NAME] [--cache-dir DIR]
 
 Without --name, the positional argument is tried as a cache name first, if not found, tries as a URL.
@@ -21,13 +21,16 @@ import hashlib
 import json
 import sys
 import time
-import urllib.request
 from pathlib import Path
 
+from curl_cffi import requests
 from markdownify import markdownify
 
 DEFAULT_CACHE_DIR = Path(__file__).resolve().parent / ".cache"
 DEFAULT_EXPIRY_DAYS = 30
+# Firewalls read the TLS fingerprint before any header, so the handshake and the
+# headers have to name the same browser; curl_cffi matches both to a current build.
+DEFAULT_IMPERSONATE = "chrome"
 
 
 def process_content(url, raw, content_type, skip_markdownify):
@@ -61,14 +64,14 @@ class WebCache:
             return
 
         try:
-            with urllib.request.urlopen(url, timeout=30) as response:
-                raw = response.read().decode("utf-8", errors="replace")
-                content_type = response.headers.get("Content-Type", "")
+            response = requests.get(url, impersonate=args.impersonate, timeout=30, allow_redirects=True)
+            response.raise_for_status()
         except Exception as error:
             sys.exit(f"Fetch failed for {url}: {error}")
 
-        cache_path.write_text(process_content(url, raw, content_type, args.skip_markdownify))
-        self.manifest[name] = {"url": url, "file": str(cache_path.resolve()), "fetched_at": time.time()}
+        content_type = response.headers.get("Content-Type", "")
+        cache_path.write_text(process_content(url, response.text, content_type, args.skip_markdownify))
+        self.manifest[name] = {"url": url, "file": cache_path.name, "fetched_at": time.time()}
         self.manifest_file.write_text(json.dumps(self.manifest, indent=2, sort_keys=True))
         print(cache_path)
 
@@ -104,6 +107,12 @@ def build_parser():
         type=float,
         default=DEFAULT_EXPIRY_DAYS,
         help=f"Cache freshness window in days (default {DEFAULT_EXPIRY_DAYS})",
+    )
+    get_parser.add_argument(
+        "--impersonate",
+        default=DEFAULT_IMPERSONATE,
+        help=f"Browser to impersonate, TLS and headers together (default {DEFAULT_IMPERSONATE};"
+        " also firefox, safari, edge, or a pinned build such as chrome131)",
     )
     get_parser.add_argument(
         "--skip-markdownify",

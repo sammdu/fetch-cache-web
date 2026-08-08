@@ -23,17 +23,20 @@ uv run fetch_cache_web.py show
 uv run fetch_cache_web.py show guide
 ```
 
-Use `--refetch` to bypass a fresh entry, `--expiry-days N` to change the 30-day freshness window, `--skip-markdownify` to skip HTML-to-Markdown conversion, and `--cache-dir DIR` to select another cache folder. Run `uv run fetch_cache_web.py get --help` or `uv run fetch_cache_web.py show --help` for the complete manual.
+Use `--refetch` to bypass a fresh entry, `--expiry-days N` to change the 30-day freshness window, `--skip-markdownify` to skip HTML-to-Markdown conversion, `--cache-dir DIR` to select another cache folder, and `--impersonate TARGET` to pick a different browser to imitate. Run `uv run fetch_cache_web.py get --help` or `uv run fetch_cache_web.py show --help` for the complete manual.
 
-Each cache directory contains fetched files and `manifest.json`. The manifest records every entry's name, URL, local path, and fetch time.
+Requests imitate current Chrome, matching the TLS handshake and the browser headers together. Firewalls read the TLS fingerprint before any header, so a browser `User-Agent` over a stdlib handshake reads as a contradiction; matching both clears hosts that reject either half. Pass `--impersonate firefox`, `safari`, `edge`, or a pinned build such as `chrome131` for a host that prefers another.
+
+Each cache directory contains fetched files and `manifest.json`. The manifest records every entry's name, URL, file name, and fetch time. File names are relative to the cache directory, so a cache can move between hosts.
 
 ## Dependencies
 
 - [Python 3.12 or later](https://docs.python.org/3.12/)
 - [uv](https://docs.astral.sh/uv/)
 - [markdownify](https://github.com/matthewwithanm/python-markdownify) `1.2.3` or later
+- [curl_cffi](https://github.com/lexiforest/curl_cffi) `0.16` or later, for browser TLS and header impersonation; prebuilt wheels, no compiler
 
-The script contains PEP 723 metadata, so `uv run` can resolve its dependency without a separate installation step.
+The script contains PEP 723 metadata, so `uv run` can resolve its dependencies without a separate installation step.
 
 ## Agentic Skill
 
