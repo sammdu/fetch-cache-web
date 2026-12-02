@@ -1,43 +1,45 @@
-# fetch_cache_web.py
+# fetch-cache-web
 
-[`fetch_cache_web.py`](fetch_cache_web/scripts/fetch_cache_web.py) fetch web content into a named local cache for multiple reuse. Convert HTML to Markdown by default, refresh expired entries, and maintain a JSON manifest.
+Save a web page locally and retrieve it later by name. HTML is converted to Markdown by default.
+
+- Fetch a page from its web URL and give it a name to reuse later.
+- Keep the original content and skip Markdown conversion with `--skip-markdownify`.
+- Check saved entries with `show` or refresh a page with `--refetch`.
 
 ## Usage
 
-Fetch and name a page:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/). The script specifies its own dependencies and requires Python 3.12 or later.
 
 ```sh
-uv run fetch_cache_web.py get https://example.com/guide.html --name guide
+uv run fetch_cache_web.py get https://example.com --name example
 ```
 
-`get` prints only the cached file path. Reuse the stored URL by name:
+`get` prints the path to the saved file. Use the same name to get that path again. After 30 days, `get` fetches the URL again by default.
 
 ```sh
-uv run fetch_cache_web.py get guide
-```
-
-Inspect the full manifest or one entry:
-
-```sh
+uv run fetch_cache_web.py get example
+uv run fetch_cache_web.py show example
 uv run fetch_cache_web.py show
-uv run fetch_cache_web.py show guide
 ```
 
-Use `--refetch` to bypass a fresh entry, `--expiry-days N` to change the 30-day freshness window, `--skip-markdownify` to skip HTML-to-Markdown conversion, `--cache-dir DIR` to select another cache folder, and `--impersonate TARGET` to pick a different browser to imitate. Run `uv run fetch_cache_web.py get --help` or `uv run fetch_cache_web.py show --help` for the complete manual.
+Fetch again immediately or change when the cached page expires.
 
-Requests imitate current Chrome, matching the TLS handshake and the browser headers together. Firewalls read the TLS fingerprint before any header, so a browser `User-Agent` over a stdlib handshake reads as a contradiction; matching both clears hosts that reject either half. Pass `--impersonate firefox`, `safari`, `edge`, or a pinned build such as `chrome131` for a host that prefers another.
+```sh
+uv run fetch_cache_web.py get example --refetch
+uv run fetch_cache_web.py get example --expiry-days 7
+```
 
-Each cache directory contains fetched files and `manifest.json`. The manifest records every entry's name, URL, file name, and fetch time. File names are relative to the cache directory, so a cache can move between hosts.
+Save the original content in a separate cache.
 
-## Dependencies
+```sh
+uv run fetch_cache_web.py get https://example.com --name example --skip-markdownify --cache-dir .cache/raw
+uv run fetch_cache_web.py show --cache-dir .cache/raw
+```
 
-- [Python 3.12 or later](https://docs.python.org/3.12/)
-- [uv](https://docs.astral.sh/uv/)
-- [markdownify](https://github.com/matthewwithanm/python-markdownify) `1.2.3` or later
-- [curl_cffi](https://github.com/lexiforest/curl_cffi) `0.16` or later, for browser TLS and header impersonation; prebuilt wheels, no compiler
+Run `uv run fetch_cache_web.py get --help` or `uv run fetch_cache_web.py show --help` for more options.
 
-The script contains PEP 723 metadata, so `uv run` can resolve its dependencies without a separate installation step.
+## Agent skill
 
-## Agentic Skill
+Copy the [fetch-cache-web folder](fetch-cache-web/) into your agent's skills directory.
 
-The self-contained [`fetch_cache_web` skill](./fetch_cache_web/) can be installed as an Agentic Skill to teach compatible agents how to efficiently fetch frequently used web resources, manage named web content caches, and bundle the script into other skills.
+[Project source on GitHub](https://github.com/sammdu/fetch-cache-web)

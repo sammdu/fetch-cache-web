@@ -1,1 +1,1 @@
-fetch_cache_web/scripts/fetch_cache_web.py
+fetch-cache-web/scripts/fetch_cache_web.py
